@@ -248,16 +248,34 @@ function handleCustomAudio(inp) { const f = inp.files[0]; if (!f) return; const 
 async function requestNativeAlarmPerms() { try { if (window.Capacitor?.Plugins?.LocalNotifications) { await window.Capacitor.Plugins.LocalNotifications.requestPermissions(); showToast("Разрешения запрошены ⏰"); } else showToast("Разрешения активны"); } catch (e) {} }
 async function scheduleNativeAlarm(task) { try { if (!window.Capacitor?.Plugins?.LocalNotifications) return; const [hh, mm] = task.time.split(":").map(Number), at = new Date(); at.setHours(hh, mm, 0, 0); if (at < new Date()) at.setDate(at.getDate() + 1); await window.Capacitor.Plugins.LocalNotifications.schedule({ notifications: [{ id: Math.floor(Math.random()*90000)+1000, title: "My 2000s notebook ⏰", body: "Вот у тебя вот такое дело: " + task.text, schedule: { at, allowWhileIdle: true } }] }); } catch (e) {} }
 const guideSteps = [
-  { el: "#tab-home", tab: "tab-home", title: "Главная", text: "Мяу! Это твой главный разворот: слева дела на сегодня/завтра и стикер настроения, справа — фраза дня, факт и праздник!" },
-  { el: "#taskWeekStrip", tab: "tab-tasks", title: "Дела и привычки", text: "Здесь твоё расписание по дням недели. Жми «+» сверху, чтобы приклеить новый стикер, или зажми его для настройки!" },
-  { el: "#jarCanvas", tab: "tab-jar", title: "Баночка звёзд", text: "Кидай цветные звёздочки справа в баночку! Переворачивай телефон, чтобы звёздочки пересыпались внутри ✨" },
-  { el: "#diaryMenuBtn", tab: "tab-diary", title: "Дневник", text: "Нажми на три точки сверху, чтобы вклеить фото Polaroid, ретро-карточку или стикер и двигать их по листу!" },
-  { el: "#themeGrid", tab: "tab-settings", title: "Настройки", text: "Здесь меняются все 7 палитр, 4 шрифта, мелодии будильника и замочек с ПИН-кодом. Нажми на меня сверху, чтобы повторить!" }
+  { el: "#homeTodayList", tab: "tab-home", title: "Главная", text: "Мяу! Слева твои дела на сегодня и завтра — они подтягиваются сюда автоматически!" },
+  { el: "#homeMoodText", tab: "tab-home", title: "Главная", text: "Этот стикер показывает твоё главное настроение дня в процентах и даёт милый совет 💕" },
+  { el: "#homeQuote", tab: "tab-home", title: "Главная", text: "А справа каждый день обновляются мотивационная фраза, интересный факт и праздник дня 🎉" },
+  { el: "#tab-tasks .btn-primary", tab: "tab-tasks", title: "Дела и привычки", text: "Нажми на «＋», чтобы приклеить новый квадратный стикер с делом и выбрать время будильника ⏰" },
+  { el: "#taskTimeline", tab: "tab-tasks", title: "Дела и привычки", text: "Если зажать любой стикер дела пальцем, его можно отредактировать, поменять повтор или удалить!" },
+  { el: "#starPaletteCol", tab: "tab-jar", title: "Баночка звёзд", text: "Нажми на цветную звёздочку справа, чтобы кинуть её в баночку. А если зажать — узнаешь название эмоции ✨" },
+  { el: "#jarCanvas", tab: "tab-jar", title: "Баночка звёзд", text: "Переворачивай или встряхивай телефон — звёздочки внутри баночки будут пересыпаться по-настоящему!" },
+  { el: "#tab-diary .diary-top-bar button:first-child", tab: "tab-diary", title: "Дневник", text: "Нажми на календарик «📅», чтобы открыть любую дату — хоть на полгода назад!" },
+  { el: "#diaryMenuBtn", tab: "tab-diary", title: "Дневник", text: "А через три точки «⋮» можно вклеить фото Polaroid, ретро-карточку, стикер или скотч и двигать их по листу!" },
+  { el: "#themeGrid", tab: "tab-settings", title: "Настройки", text: "Тут живут все 7 палитр, 4 шрифта, мелодии будильника и замочек. Нажми на меня сверху, если захочешь повторить экскурсию 🐾" }
 ];
 let guideIdx = 0;
 function startCatGuide() { guideIdx = 0; document.getElementById("guideOverlay").classList.add("active"); showGuideStep(); }
 function closeCatGuide() { state.guideSeen = true; saveState(); document.getElementById("guideOverlay").classList.remove("active"); }
 function nextGuideStep(dir) { guideIdx = Math.max(0, Math.min(guideSteps.length - 1, guideIdx + dir)); showGuideStep(); }
+function showGuideStep() {
+  const st = guideSteps[guideIdx]; switchTab(st.tab, st.title);
+  setTimeout(() => {
+    const target = document.querySelector(st.el), spot = document.getElementById("guideSpotlight"), arr = document.getElementById("guideArrow");
+    if (target) {
+      const r = target.getBoundingClientRect();
+      spot.style.left = Math.max(6, r.left - 4) + "px"; spot.style.top = Math.max(6, r.top - 4) + "px";
+      spot.style.width = (r.width + 8) + "px"; spot.style.height = (r.height + 8) + "px";
+      if (arr) { arr.style.left = (r.left + r.width / 2 - 16) + "px"; arr.style.top = Math.min(window.innerHeight - 190, r.bottom + 6) + "px"; }
+    }
+    document.getElementById("guideText").textContent = `(${guideIdx + 1}/${guideSteps.length}) ` + st.text;
+  }, 150);
+}
 function showGuideStep() { const st = guideSteps[guideIdx]; switchTab(st.tab, st.title); setTimeout(() => { const target = document.querySelector(st.el), spot = document.getElementById("guideSpotlight"); if (target) { const r = target.getBoundingClientRect(); spot.style.left = Math.max(6, r.left - 4) + "px"; spot.style.top = Math.max(6, r.top - 4) + "px"; spot.style.width = (r.width + 8) + "px"; spot.style.height = (r.height + 8) + "px"; } document.getElementById("guideText").textContent = st.text; }, 120); }
 function openModal(title, html) { document.getElementById("modalTitle").textContent = title; document.getElementById("modalBody").innerHTML = html; document.getElementById("modalBackdrop").classList.add("open"); }
 function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }

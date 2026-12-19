@@ -110,15 +110,16 @@ function saveTaskForm(editId) {
 else { state.tasks.push(item); scheduleNativeAlarm(item); }
 saveState(); closeModal(); renderTasks(); renderHome();
 }
-let jarStars = [], gravX = 0, gravY = 0.35;
-window.addEventListener("deviceorientation", e => {
-  if (e.gamma === null || e.beta === null) return;
-  gravX = Math.max(-0.45, Math.min(0.45, Math.sin((e.gamma * Math.PI) / 180) * 0.55));
-  gravY = Math.max(-0.45, Math.min(0.45, Math.sin((e.beta * Math.PI) / 180) * 0.55));
+let jarStars = [], gravX = 0, gravY = 0.32, targetGX = 0, targetGY = 0.32;
+window.addEventListener("devicemotion", e => {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x === null || g.y === null) return;
+  targetGX = Math.max(-0.4, Math.min(0.4, -g.x * 0.045));
+  targetGY = Math.max(-0.4, Math.min(0.4, g.y * 0.045));
 });
 function shakeJar() {
   playUiSound("star");
-  jarStars.forEach(s => { s.ox -= (Math.random() - 0.5) * 14; s.oy += 6 + Math.random() * 6; });
+  jarStars.forEach(s => { s.ox -= (Math.random() - 0.5) * 12; s.oy += 5 + Math.random() * 5; });
 }
 function setJarPeriod(p) { jarPeriod = p; renderJarUI(); }
 function getFilteredStars() {
@@ -131,7 +132,7 @@ function getFilteredStars() {
   return state.stars.filter(s => s.date >= cutoff);
 }
 function addStarBody(color, x, y) {
-  jarStars.push({ x, y, ox: x - (Math.random() - 0.5) * 2, oy: y - 1.5, angle: Math.random() * 6, color });
+  jarStars.push({ x, y, ox: x, oy: y - 1, angle: Math.random() * 6, color });
 }
 function renderJarUI() {
   const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], order = new Array(1, 2, 3, 4, 5, 6, 0);
@@ -142,7 +143,7 @@ function renderJarUI() {
   const list = getFilteredStars();
   list.forEach((s, i) => {
     const em = window.APP_DATA.emotions.find(e => e.id === s.emotion) || window.APP_DATA.emotions[0];
-    addStarBody(em.color, 72 + (i % 5) * 16, 185 - Math.floor(i / 5) * 18);
+    addStarBody(em.color, 72 + (i % 5) * 16, 195 - Math.floor(i / 5) * 18);
   });
   updateJarStats(list);
 }
@@ -158,14 +159,13 @@ function dropStar(emotionId) {
   if (jarPeriod === "day") d.setDate(now.getDate() - ((now.getDay() - selectedJarDay + 7) % 7));
   state.stars.push({ date: d.toISOString().slice(0, 10), emotion: emotionId }); saveState();
   const em = window.APP_DATA.emotions.find(e => e.id === emotionId);
-  addStarBody(em.color, 105 + (Math.random() - 0.5) * 14, 52);
+  addStarBody(em.color, 105 + (Math.random() - 0.5) * 10, 52);
   updateJarStats(getFilteredStars());
 }
 function constrainStar(s) {
-  const topY = 48, botY = 232;
-  if (s.y < topY) s.y = topY;
-  if (s.y > botY) s.y = botY;
-  const halfW = s.y < 76 ? 22 : (s.y > 205 ? 50 : 66);
+  if (s.y < 50) s.y = 50;
+  if (s.y > 232) s.y = 232;
+  const halfW = s.y < 76 ? 20 : (s.y > 205 ? 48 : 65);
   if (s.x < 105 - halfW) s.x = 105 - halfW;
   if (s.x > 105 + halfW) s.x = 105 + halfW;
 }
@@ -173,22 +173,25 @@ function resizeJarCanvas() {
   const c = document.getElementById("jarCanvas"); if (!c) return;
   const ctx = c.getContext("2d");
   function step() {
+    gravX += (targetGX - gravX) * 0.12;
+    gravY += (targetGY - gravY) * 0.12;
     for (let i = 0; i < jarStars.length; i++) {
       const s = jarStars[i];
-      const vx = (s.x - s.ox) * 0.94 + gravX;
-      const vy = (s.y - s.oy) * 0.94 + gravY;
+      let vx = (s.x - s.ox) * 0.86 + gravX;
+      let vy = (s.y - s.oy) * 0.86 + gravY;
+      if (Math.hypot(vx, vy) < 0.12) { vx = 0; vy = 0; }
       s.ox = s.x; s.oy = s.y;
       s.x += vx; s.y += vy;
-      s.angle += vx * 0.04;
+      s.angle += vx * 0.03;
     }
-    for (let iter = 0; iter < 4; iter++) {
+    for (let iter = 0; iter < 6; iter++) {
       for (let i = 0; i < jarStars.length; i++) {
         constrainStar(jarStars[i]);
         for (let j = i + 1; j < jarStars.length; j++) {
           const a = jarStars[i], b = jarStars[j];
           const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 0.01;
-          if (dist < 22) {
-            const diff = (22 - dist) * 0.5, nx = dx / dist, ny = dy / dist;
+          if (dist < 21.5) {
+            const diff = (21.5 - dist) * 0.45, nx = dx / dist, ny = dy / dist;
             a.x -= nx * diff; a.y -= ny * diff;
             b.x += nx * diff; b.y += ny * diff;
           }
@@ -209,6 +212,7 @@ function resizeJarCanvas() {
   }
   if (!c._running) { c._running = true; step(); }
 }
+function ensureDiaryEntry(ds) { if (!state.diary[ds]) state.diary[ds] = { text: "", items: [] }; return state.diary[ds]; }
 function renderDiary() {
   const entry = ensureDiaryEntry(diaryDateStr);
   document.getElementById("diaryDateBadge").textContent = diaryDateStr.split("-").reverse().join(".");

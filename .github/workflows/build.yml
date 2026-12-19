@@ -1,0 +1,163 @@
+name: Build My 2000s Notebook APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare web assets, fonts, sounds & manifest
+        run: |
+          mkdir -p www/stickers www/retro www/fonts www/sounds
+          cp index.html www/index.html
+          [ -f cat.png ] && cp cat.png www/cat.png || true
+          cp sticker_* www/stickers/ 2>/dev/null || true
+          cp retro_* www/retro/ 2>/dev/null || true
+
+          python3 - << 'EOF'
+          import os, json, wave, math, struct, urllib.request
+
+          stickers = sorted([f"stickers/{f}" for f in os.listdir("www/stickers") if not f.startswith(".")])
+          retros = sorted([f"retro/{f}" for f in os.listdir("www/retro") if not f.startswith(".")])
+          has_cat = os.path.exists("www/cat.png")
+          with open("www/assets.json", "w", encoding="utf-8") as fp:
+              json.dump({"stickers": stickers, "retros": retros, "hasCat": has_cat}, fp)
+
+          fonts = {
+              "bratz.ttf": "https://github.com",
+              "script.ttf": "https://github.com",
+              "cute.ttf": "https://github.com",
+              "sketch.ttf": "https://github.com"
+          }
+          for name, url in fonts.items():
+              try:
+                  urllib.request.urlretrieve(url, f"www/fonts/{name}")
+              except Exception as e:
+                  print("Font fallback:", name, e)
+
+          def make_melody(filename, notes):
+              sr = 22050
+              with wave.open(filename, 'w') as w:
+                  w.setnchannels(1)
+                  w.setsampwidth(2)
+                  w.setframerate(sr)
+                  for freq, dur in notes:
+                      n = int(sr * dur)
+                      for i in range(n):
+                          t = i / sr
+                          env = math.exp(-3.5 * t / dur)
+                          val = env * (0.6 * math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(4 * math.pi * freq * t))
+                          w.writeframes(struct.pack('<h', int(max(-1, min(1, val)) * 28000)))
+
+          make_melody("www/sounds/musicbox.wav", [(523.25,0.28),(659.25,0.28),(783.99,0.28),(1046.5,0.55),(783.99,0.28),(1046.5,0.7)])
+          make_melody("www/sounds/starlight.wav", [(659.25,0.22),(783.99,0.22),(987.77,0.22),(1318.5,0.5),(1174.66,0.25),(1318.5,0.65)])
+          make_melody("www/sounds/y2k_ring.wav", [(880,0.12),(1108.73,0.12),(1318.5,0.12),(1760,0.25),(0,0.1),(1318.5,0.12),(1760,0.4)])
+          make_melody("www/sounds/morning.wav", [(440,0.3),(554.37,0.3),(659.25,0.3),(880,0.6),(659.25,0.3),(880,0.6)])
+          EOF
+
+      - name: Initialize Capacitor Android Project
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
+          npx cap init "My 2000s notebook" "com.y2k.notebook2000s" --web-dir=www
+          npx cap add android
+
+      - name: Generate Y2K Glitter Cover App Icon & Configure Permissions
+        run: |
+          pip install pillow
+          python3 - << 'EOF'
+          from PIL import Image, ImageDraw
+          import math, os
+
+          def draw_star(draw, cx, cy, r_out, r_in, points, fill, outline=None):
+              pts = []
+              for i in range(points * 2):
+                  r = r_out if i % 2 == 0 else r_in
+                  a = math.pi * i / points - math.pi / 2
+                  pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+              draw.polygon(pts, fill=fill, outline=outline)
+
+          size = 512
+          img = Image.new("RGBA", (size, size), (255, 224, 238, 255))
+          d = ImageDraw.Draw(img)
+
+          # Glitter background dots
+          for y in range(0, size, 16):
+              for x in range(0, size, 16):
+                  c = (255, 182, 213, 255) if (x + y) % 32 == 0 else (255, 240, 247, 255)
+                  d.ellipse([x, y, x+6, y+6], fill=c)
+
+          # Pink notebook cover
+          d.rounded_rectangle([86, 48, 436, 464], radius=36, fill=(247, 131, 172, 255), outline=(180, 45, 95, 255), width=8)
+          d.rounded_rectangle([104, 66, 418, 446], radius=26, fill=(255, 168, 202, 255), outline=(255, 255, 255, 220), width=4)
+
+          # Binder rings
+          for ry in:
+              d.rounded_rectangle([62, ry-10, 118, ry+10], radius=10, fill=(235, 240, 248, 255), outline=(130, 140, 160, 255), width=4)
+
+          # Strap clasp
+          d.rounded_rectangle([365, 222, 456, 290], radius=22, fill=(255, 120, 175, 255), outline=(180, 45, 95, 255), width=6)
+          d.ellipse([382, 238, 418, 274], fill=(255, 248, 220, 255), outline=(212, 165, 60, 255), width=4)
+
+          # Y2K Sparkle Stars & Rhinestones
+          draw_star(d, 250, 195, 68, 28, 5, (255, 245, 157, 255), (218, 155, 30, 255))
+          draw_star(d, 185, 310, 38, 12, 4, (255, 255, 255, 255), (231, 109, 140, 255))
+          draw_star(d, 310, 325, 44, 18, 5, (186, 230, 253, 255), (90, 150, 210, 255))
+          for rx, ry in [(150,120),(345,115),(155,390),(340,395),(255,105)]:
+              d.ellipse([rx-8, ry-8, rx+8, ry+8], fill=(255, 255, 255, 255), outline=(231, 109, 140, 255), width=3)
+
+          for folder, px in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              p = f"android/app/src/main/res/{folder}"
+              os.makedirs(p, exist_ok=True)
+              resized = img.resize((px, px), Image.LANCZOS)
+              resized.save(f"{p}/ic_launcher.png")
+              resized.save(f"{p}/ic_launcher_round.png")
+              resized.save(f"{p}/ic_launcher_foreground.png")
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              m = f.read()
+
+          perms = """
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+          """
+          if "SCHEDULE_EXACT_ALARM" not in m:
+              m = m.replace("<application", perms + "\n    <application")
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(m)
+          EOF
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: My-2000s-notebook-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

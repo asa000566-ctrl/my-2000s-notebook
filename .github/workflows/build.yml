@@ -113,7 +113,8 @@ jobs:
           d.rounded_rectangle([86, 48, 436, 464], radius=36, fill=(247, 131, 172, 255), outline=(180, 45, 95, 255), width=8)
           d.rounded_rectangle([104, 66, 418, 446], radius=26, fill=(255, 168, 202, 255), outline=(255, 255, 255, 220), width=4)
 
-          for ry in:
+          for ry in (110, 180, 250, 320, 390):
+
               d.rounded_rectangle([62, ry-10, 118, ry+10], radius=10, fill=(235, 240, 248, 255), outline=(130, 140, 160, 255), width=4)
 
           d.rounded_rectangle([365, 222, 456, 290], radius=22, fill=(255, 120, 175, 255), outline=(180, 45, 95, 255), width=6)

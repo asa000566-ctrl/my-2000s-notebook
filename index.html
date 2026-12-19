@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>My 2000s notebook</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-0 font-2">
+  <div id="coverScreen">
+    <div class="cover-book">
+      <div class="cover-rings"><div class="cover-ring"></div><div class="cover-ring"></div><div class="cover-ring"></div><div class="cover-ring"></div><div class="cover-ring"></div></div>
+      <div style="font-size:28px;color:#fff;text-shadow:0 2px 8px #b8295c">✦ ✧ ★ ✧ ✦</div>
+      <h1 class="cover-title">My 2000s<br>notebook</h1>
+      <img id="coverCatBadge" src="" style="width:74px;height:74px;object-fit:contain;border-radius:16px" onerror="this.style.display='none'">
+      <div id="pinEntryWrap" class="pin-box">
+        <input id="pinEntryInput" class="pin-input" type="password" maxlength="4" placeholder="••••">
+      </div>
+      <button class="cover-clasp" onclick="openNotebook()"><span class="cover-clasp-gem"></span>Открыть</button>
+    </div>
+  </div>
+  <div id="appShell">
+    <svg class="corner-doodle corner-tl" viewBox="0 0 100 100"><path d="M8,90 C12,45 45,12 90,8 M15,65 C25,35 45,25 70,18 M28,82 C38,55 58,40 85,32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="76" cy="24" r="2.5" fill="currentColor"/><circle cx="48" cy="48" r="2" fill="currentColor"/></svg>
+    <svg class="corner-doodle corner-tr" viewBox="0 0 100 100"><path d="M8,90 C12,45 45,12 90,8 M15,65 C25,35 45,25 70,18 M28,82 C38,55 58,40 85,32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="76" cy="24" r="2.5" fill="currentColor"/></svg>
+    <svg class="corner-doodle corner-bl" viewBox="0 0 100 100"><path d="M8,90 C12,45 45,12 90,8 M15,65 C25,35 45,25 70,18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <svg class="corner-doodle corner-br" viewBox="0 0 100 100"><path d="M8,90 C12,45 45,12 90,8 M15,65 C25,35 45,25 70,18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <div class="top-bar">
+      <button class="mini-lock-btn" onclick="lockNotebook()" title="Закрыть обложку">🔒</button>
+      <div class="page-header-wrap">
+        <svg class="y2k-star-deco" style="left:2px;top:-4px" width="18" height="18" viewBox="0 0 24 24"><path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z" fill="currentColor"/></svg>
+        <h2 id="mainPageTitle" class="page-title">Главная</h2>
+        <svg class="y2k-star-deco" style="right:2px;bottom:-4px" width="16" height="16" viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9.5 16.8,14.2 18.4,21.5 12,17.6 5.6,21.5 7.2,14.2 2,9.5 9,9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+      </div>
+    </div>
+    <div class="tab-content">
+      <div id="tab-home" class="tab-pane active">
+        <div class="home-split">
+          <div class="home-col">
+            <div class="home-card"><h4>Сегодня</h4><ul id="homeTodayList"></ul></div>
+            <div class="home-card"><h4>Завтра</h4><ul id="homeTomorrowList"></ul></div>
+            <div class="mood-sticker-note"><div id="homeMoodText">Настроение дня 🌟</div></div>
+          </div>
+          <div class="home-col">
+            <div class="home-card"><h4>Фраза дня ✨</h4><p id="homeQuote"></p></div>
+            <div class="home-card"><h4>Факт дня 💡</h4><p id="homeFact"></p></div>
+            <div class="home-card"><h4>Праздник сегодня 🎉</h4><p id="homeHoliday"></p></div>
+          </div>
+        </div>
+      </div>
+      <div id="tab-tasks" class="tab-pane">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="btn-primary" style="padding:5px 12px;border-radius:14px" onclick="openAddTaskModal()">＋</button></div>
+        <div id="taskWeekStrip" class="week-strip"></div>
+        <div id="taskTimeline" class="timeline-list"></div>
+      </div>
+      <div id="tab-jar" class="tab-pane">
+        <div class="jar-controls-row">
+          <div class="period-seg">
+            <button data-p="day" class="active" onclick="setJarPeriod('day')">День</button>
+            <button data-p="week" onclick="setJarPeriod('week')">Неделя</button>
+            <button data-p="month" onclick="setJarPeriod('month')">Месяц</button>
+          </div>
+          <button class="btn-ghost" style="padding:4px 9px;font-size:11px" onclick="shakeJar()">Встряхнуть ✨</button>
+        </div>
+        <div id="jarWeekStrip" class="week-strip"></div>
+        <div class="jar-stage">
+          <div class="jar-wrapper"><canvas id="jarCanvas" width="210" height="265"></canvas></div>
+          <div id="starPaletteCol" class="star-palette-col"></div>
+        </div>
+        <div id="moodStatsBox" class="mood-stats-card"></div>
+      </div>
+      <div id="tab-diary" class="tab-pane">
+        <div class="diary-top-bar">
+          <button class="btn-ghost" style="padding:5px 10px;font-size:12px" onclick="openDiaryCalendar()">📅 <span id="diaryDateBadge"></span></button>
+          <button id="diaryMenuBtn" class="btn-ghost" style="padding:5px 12px;font-size:16px;font-weight:bold" onclick="openDiaryAddMenu()">⋮</button>
+        </div>
+        <div id="diaryCanvas" class="diary-canvas">
+          <textarea id="diaryTextArea" class="diary-text-item" placeholder="Запиши сюда свои мысли, чувства и секретики..." oninput="autoGrowText(this)"></textarea>
+        </div>
+        <input id="galleryPhotoInput" type="file" accept="image/*" style="display:none" onchange="handleGalleryPhoto(this)">
+      </div>
+      <div id="tab-settings" class="tab-pane">
+        <div class="settings-group" style="display:flex;align-items:center;justify-content:space-between">
+          <div><h4 style="margin:0">Котёнок-гид 🐾</h4><small>Нажми на котика, чтобы повторить обучение</small></div>
+          <img id="settingsCatIcon" src="" onclick="startCatGuide()" style="width:52px;height:52px;object-fit:contain;border-radius:50%;border:2px solid var(--accent);background:#fff">
+        </div>
+        <div class="settings-group"><h4>Цветовая палитра (7 тем)</h4><div id="themeGrid" class="theme-grid"></div></div>
+        <div class="settings-group"><h4>Шрифт блокнота (4 стиля)</h4><div id="fontGrid" class="theme-grid"></div></div>
+        <div class="settings-group">
+          <h4>Обложка и замочек 🔒</h4>
+          <select id="coverStyleSelect" class="input-field" onchange="state.coverStyle=Number(this.value);saveState();applyAppearance()">
+            <option value="0">Розовый глиттер со стразами</option>
+            <option value="1">Клубничный глянец 2000-х</option>
+            <option value="2">Голографический перламутр</option>
+          </select>
+          <input id="pinSetInput" class="input-field" maxlength="4" placeholder="ПИН-код из 4 цифр (пусто = без замка)" oninput="state.pin=this.value.replace(/\D/g,'');saveState();document.getElementById('pinEntryWrap').style.display=state.pin?'flex':'none'">
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px"><input id="soundToggleChk" type="checkbox" onchange="state.soundOn=this.checked;saveState()"> Звуки бумаги и звёздочек ✨</label>
+        </div>
+        <div class="settings-group">
+          <h4>Мелодия будильника ⏰</h4>
+          <div style="display:flex;gap:6px;margin-bottom:8px">
+            <select id="alarmTuneSelect" class="input-field" style="margin:0;flex:1" onchange="state.alarmTune=this.value;saveState()">
+              <option value="musicbox.wav">Музыкальная шкатулка</option>
+              <option value="starlight.wav">Звёздный перезвон</option>
+              <option value="y2k_ring.wav">Ретро-звонок 2000-х</option>
+              <option value="morning.wav">Нежное утро</option>
+              <option value="custom">Своя мелодия с телефона</option>
+            </select>
+            <button class="btn-ghost" onclick="previewAlarmTune()">▶</button>
+          </div>
+          <button class="btn-ghost" style="width:100%;margin-bottom:8px" onclick="document.getElementById('customAudioInput').click()">🎵 Выбрать свою музыку с телефона</button>
+          <input id="customAudioInput" type="file" accept="audio/*" style="display:none" onchange="handleCustomAudio(this)">
+          <button class="btn-primary" style="width:100%" onclick="requestNativeAlarmPerms()">Разрешить точные будильники ⏰</button>
+        </div>
+      </div>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="tab-home" onclick="switchTab('tab-home','')"><span>🏠</span>Главная</button>
+      <button class="nav-btn" data-tab="tab-tasks" onclick="switchTab('tab-tasks','Дела и привычки')"><span>📝</span>Дела</button>
+      <button class="nav-btn" data-tab="tab-jar" onclick="switchTab('tab-jar','Баночка звёзд')"><span>🫙</span>Настроение</button>
+      <button class="nav-btn" data-tab="tab-diary" onclick="switchTab('tab-diary','Личный дневник')"><span>📓</span>Дневник</button>
+      <button class="nav-btn" data-tab="tab-settings" onclick="switchTab('tab-settings','Настройки')"><span>⚙️</span>Настройки</button>
+    </nav>
+  </div>
+  <div id="toastTip"></div>
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal-card"><h3 id="modalTitle" style="margin:0 0 10px;color:var(--accent)"></h3><div id="modalBody"></div></div>
+  </div>
+  <div id="guideOverlay">
+    <div id="guideSpotlight"></div>
+    <div id="guideCatBox">
+      <img id="guideCatImg" src="" onerror="this.style.display='none'">
+      <div class="comic-bubble">
+        <div id="guideText"></div>
+        <div class="guide-btns">
+          <button onclick="nextGuideStep(-1)">← Назад</button>
+          <button onclick="nextGuideStep(1)">Дальше →</button>
+          <button onclick="closeCatGuide()">Закрыть ✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

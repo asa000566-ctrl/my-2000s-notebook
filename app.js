@@ -110,14 +110,17 @@ function saveTaskForm(editId) {
 else { state.tasks.push(item); scheduleNativeAlarm(item); }
 saveState(); closeModal(); renderTasks(); renderHome();
 }
-let jarBodies = [], gravX = 0, gravY = 0.42;
+let jarEngine = null, jarStars = [];
 window.addEventListener("deviceorientation", e => {
-  if (e.gamma !== null && e.beta !== null) {
-    gravX = Math.max(-0.55, Math.min(0.55, Math.sin((e.gamma * Math.PI) / 180) * 0.65));
-    gravY = Math.max(-0.55, Math.min(0.55, Math.sin((e.beta * Math.PI) / 180) * 0.65));
-  }
+  if (!jarEngine || e.gamma === null || e.beta === null) return;
+  jarEngine.gravity.x = Math.max(-1.2, Math.min(1.2, Math.sin((e.gamma * Math.PI) / 180) * 1.4));
+  jarEngine.gravity.y = Math.max(-1.2, Math.min(1.2, Math.sin((e.beta * Math.PI) / 180) * 1.4));
 });
-function shakeJar() { playUiSound("star"); jarBodies.forEach(b => { b.vx += (Math.random() - 0.5) * 10; b.vy += (Math.random() - 0.5) * 10; }); }
+function shakeJar() {
+  playUiSound("star");
+  if (!window.Matter) return;
+  jarStars.forEach(s => Matter.Body.applyForce(s.body, s.body.position, { x: (Math.random() - 0.5) * 0.015, y: -0.012 - Math.random() * 0.01 }));
+}
 function setJarPeriod(p) { jarPeriod = p; renderJarUI(); }
 function getFilteredStars() {
   const now = new Date();
@@ -128,15 +131,42 @@ function getFilteredStars() {
   const cutoff = new Date(now.getTime() - (jarPeriod === "week" ? 7 : 30) * 86400000).toISOString().slice(0, 10);
   return state.stars.filter(s => s.date >= cutoff);
 }
+function initMatterJar() {
+  if (!window.Matter || jarEngine) return;
+  jarEngine = Matter.Engine.create();
+  jarEngine.gravity.x = 0; jarEngine.gravity.y = 0.85;
+  const opt = { isStatic: true, restitution: 0.3, friction: 0.4 };
+  const walls = [
+    Matter.Bodies.rectangle(105, 18, 120, 20, opt),
+    Matter.Bodies.rectangle(105, 256, 170, 24, opt),
+    Matter.Bodies.rectangle(14, 155, 24, 190, opt),
+    Matter.Bodies.rectangle(196, 155, 24, 190, opt),
+    Matter.Bodies.rectangle(46, 52, 65, 20, Object.assign({}, opt, { angle: -0.75 })),
+    Matter.Bodies.rectangle(164, 52, 65, 20, Object.assign({}, opt, { angle: 0.75 })),
+    Matter.Bodies.rectangle(36, 236, 55, 20, Object.assign({}, opt, { angle: 0.65 })),
+    Matter.Bodies.rectangle(174, 236, 55, 20, Object.assign({}, opt, { angle: -0.65 }))
+  ];
+  Matter.Composite.add(jarEngine.world, walls);
+}
+function spawnMatterStar(color, x, y) {
+  if (!window.Matter) return;
+  initMatterJar();
+  const body = Matter.Bodies.circle(x, y, 11.5, { restitution: 0.35, friction: 0.25, frictionAir: 0.02, density: 0.002 });
+  Matter.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.15);
+  Matter.Composite.add(jarEngine.world, body);
+  jarStars.push({ body, color });
+}
 function renderJarUI() {
   const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], order = new Array(1, 2, 3, 4, 5, 6, 0);
   document.getElementById("jarWeekStrip").innerHTML = order.map(d => `<div class="day-pill ${d === selectedJarDay && jarPeriod === 'day' ? 'active' : ''}" onclick="jarPeriod='day';selectedJarDay=${d};renderJarUI()">${names[d]}</div>`).join("");
   document.querySelectorAll(".period-seg button").forEach(b => b.classList.toggle("active", b.dataset.p === jarPeriod));
   document.getElementById("starPaletteCol").innerHTML = window.APP_DATA.emotions.map(em => `<button class="star-btn" onpointerdown="startStarHold('${em.name}')" onpointerup="cancelHold()" onclick="dropStar('${em.id}')"><svg viewBox="0 0 24 24" width="32" height="32"><polygon points="12,2 15,9 22,9.5 16.8,14.2 18.4,21.5 12,17.6 5.6,21.5 7.2,14.2 2,9.5 9,9" fill="${em.color}" stroke="#fff" stroke-width="1.5"/></svg></button>`).join("");
+  initMatterJar();
+  if (jarEngine) { jarStars.forEach(s => Matter.Composite.remove(jarEngine.world, s.body)); jarStars = []; }
   const list = getFilteredStars();
-  jarBodies = list.map((s, i) => {
+  list.forEach((s, i) => {
     const em = window.APP_DATA.emotions.find(e => e.id === s.emotion) || window.APP_DATA.emotions[0];
-    return { x: 65 + (i % 6) * 15, y: 195 - Math.floor(i / 6) * 20, vx: 0, vy: 0, angle: (i * 0.7) % 6, color: em.color };
+    spawnMatterStar(em.color, 72 + (i % 5) * 16, 180 - Math.floor(i / 5) * 18);
   });
   updateJarStats(list);
 }
@@ -152,39 +182,30 @@ function dropStar(emotionId) {
   if (jarPeriod === "day") d.setDate(now.getDate() - ((now.getDay() - selectedJarDay + 7) % 7));
   state.stars.push({ date: d.toISOString().slice(0, 10), emotion: emotionId }); saveState();
   const em = window.APP_DATA.emotions.find(e => e.id === emotionId);
-  jarBodies.push({ x: 105 + (Math.random() - 0.5) * 16, y: 45, vx: (Math.random() - 0.5) * 1.5, vy: 1.5, angle: Math.random() * 6, color: em.color });
+  spawnMatterStar(em.color, 105 + (Math.random() - 0.5) * 14, 52);
   updateJarStats(getFilteredStars());
 }
 function resizeJarCanvas() {
   const c = document.getElementById("jarCanvas"); if (!c) return;
   const ctx = c.getContext("2d");
+  initMatterJar();
   function step() {
+    if (jarEngine) Matter.Engine.update(jarEngine, 1000 / 60);
     ctx.clearRect(0, 0, 210, 265); ctx.save();
     ctx.beginPath(); ctx.moveTo(74, 28); ctx.lineTo(136, 28); ctx.quadraticCurveTo(140, 48, 168, 66); ctx.quadraticCurveTo(196, 95, 192, 185); ctx.quadraticCurveTo(188, 248, 138, 252); ctx.lineTo(72, 252); ctx.quadraticCurveTo(22, 248, 18, 185); ctx.quadraticCurveTo(14, 95, 42, 66); ctx.quadraticCurveTo(70, 48, 74, 28); ctx.closePath();
     ctx.fillStyle = "rgba(255, 255, 255, 0.38)"; ctx.fill(); ctx.lineWidth = 3.5;
     ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#E76D8C"; ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fillRect(68, 16, 74, 12); ctx.strokeRect(68, 16, 74, 12); ctx.clip();
-    for (let i = 0; i < jarBodies.length; i++) {
-      const b = jarBodies[i]; b.vx = (b.vx + gravX) * 0.92; b.vy = (b.vy + gravY) * 0.92; b.x += b.vx; b.y += b.vy;
-      if (Math.abs(b.vx) > 0.15) b.angle += b.vx * 0.04;
-      const halfW = 28 + Math.max(0, Math.min(1, (b.y - 42) / 45)) * 50;
-      if (b.x < 105 - halfW) { b.x = 105 - halfW; b.vx = Math.abs(b.vx) * 0.3; }
-      if (b.x > 105 + halfW) { b.x = 105 + halfW; b.vx = -Math.abs(b.vx) * 0.3; }
-      if (b.y > 238) { b.y = 238; b.vy = -Math.abs(b.vy) * 0.25; b.vx *= 0.8; }
-      if (b.y < 42) { b.y = 42; b.vy = Math.abs(b.vy) * 0.25; b.vx *= 0.8; }
-      for (let j = i + 1; j < jarBodies.length; j++) {
-        const o = jarBodies[j], dx = o.x - b.x, dy = o.y - b.y, dist = Math.hypot(dx, dy) || 0.1;
-        if (dist < 22) { const ov = (22 - dist) * 0.5, nx = dx / dist, ny = dy / dist; b.x -= nx * ov; b.y -= ny * ov; o.x += nx * ov; o.y += ny * ov; b.vx *= 0.75; b.vy *= 0.75; o.vx *= 0.75; o.vy *= 0.75; }
-      }
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle); ctx.beginPath();
-      for (let p = 0; p < 10; p++) { const r = p % 2 === 0 ? 11 : 5, a = (Math.PI * p) / 5 - Math.PI / 2; ctx.lineTo(r * Math.cos(a), r * Math.sin(a)); }
-      ctx.closePath(); ctx.fillStyle = b.color; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.restore();
-    }
+    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(68, 16, 74, 12); ctx.strokeRect(68, 16, 74, 12); ctx.clip();
+    jarStars.forEach(s => {
+      const { x, y } = s.body.position;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(s.body.angle); ctx.beginPath();
+      for (let p = 0; p < 10; p++) { const r = p % 2 === 0 ? 11.5 : 5.2, a = (Math.PI * p) / 5 - Math.PI / 2; ctx.lineTo(r * Math.cos(a), r * Math.sin(a)); }
+      ctx.closePath(); ctx.fillStyle = s.color; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.restore();
+    });
     ctx.restore(); requestAnimationFrame(step);
   }
   if (!c._running) { c._running = true; step(); }
 }
-function ensureDiaryEntry(ds) { if (!state.diary[ds]) state.diary[ds] = { text: "", items: [] }; return state.diary[ds]; }
 function renderDiary() {
   const entry = ensureDiaryEntry(diaryDateStr);
   document.getElementById("diaryDateBadge").textContent = diaryDateStr.split("-").reverse().join(".");

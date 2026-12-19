@@ -92,7 +92,7 @@ function renderHome() {
 }
 function renderTasks() {
   const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
-  const order =;
+  const order = [1,2,3,4,5,6,0];
   document.getElementById("taskWeekStrip").innerHTML = order.map(d => `<div class="day-pill ${d === selectedTaskDay ? 'active' : ''}" onclick="selectedTaskDay=${d};renderTasks()">${names[d]}</div>`).join("");
   const dayTasks = state.tasks.filter(t => t.day === selectedTaskDay || t.repeat === "daily");
   const hours = ["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00"];
@@ -194,7 +194,8 @@ function getFilteredStars() {
 }
 function renderJarUI() {
   const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
-  const order =;
+  const order = [1,2,3,4,5,6,0];
+  
   document.getElementById("jarWeekStrip").innerHTML = order.map(d => `<div class="day-pill ${d === selectedJarDay && jarPeriod === 'day' ? 'active' : ''}" onclick="jarPeriod='day';selectedJarDay=${d};renderJarUI()">${names[d]}</div>`).join("");
   document.querySelectorAll(".period-seg button").forEach(b => b.classList.toggle("active", b.dataset.p === jarPeriod));
   document.getElementById("starPaletteCol").innerHTML = window.APP_DATA.emotions.map(em => `

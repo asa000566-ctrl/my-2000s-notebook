@@ -30,7 +30,7 @@ function playUiSound(type) {
 }
 function applyAppearance() {
   document.body.className = `theme-${state.theme} font-${state.font}`;
-  document.getElementById("coverScreen").className = `cover-style-${state.coverStyle}`;
+  const cs = document.getElementById("coverScreen"); cs.classList.remove("cover-style-0","cover-style-1","cover-style-2"); cs.classList.add("cover-style-" + state.coverStyle);
   const isHome = document.querySelector(".tab-pane.active")?.id === "tab-home";
   document.getElementById("appShell").classList.toggle("lined-page", !isHome);
 }

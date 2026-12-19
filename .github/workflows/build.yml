@@ -25,26 +25,30 @@ jobs:
 
       - name: Prepare web assets, fonts, sounds & manifest
         run: |
-          mkdir -p www/stickers www/retro www/fonts www/sounds
-          cp index.html www/index.html
-          [ -f cat.png ] && cp cat.png www/cat.png || true
-          cp sticker_* www/stickers/ 2>/dev/null || true
-          cp retro_* www/retro/ 2>/dev/null || true
+          mkdir -p _build_www/stickers _build_www/retro _build_www/fonts _build_www/sounds
+          cp index.html _build_www/index.html
+
+          find . -maxdepth 4 -not -path './.git*' -not -path './_build_www*' -iname "cat.*" -exec cp {} _build_www/cat.png \; 2>/dev/null || true
+          find . -maxdepth 4 -not -path './.git*' -not -path './_build_www*' -iname "sticker_*" -exec cp {} _build_www/stickers/ \; 2>/dev/null || true
+          find . -maxdepth 4 -not -path './.git*' -not -path './_build_www*' -iname "retro_*" -exec cp {} _build_www/retro/ \; 2>/dev/null || true
+
+          rm -rf www
+          mv _build_www www
 
           python3 - << 'EOF'
           import os, json, wave, math, struct, urllib.request
 
-          stickers = sorted([f"stickers/{f}" for f in os.listdir("www/stickers") if not f.startswith(".")])
-          retros = sorted([f"retro/{f}" for f in os.listdir("www/retro") if not f.startswith(".")])
+          stickers = sorted([f"stickers/{f}" for f in os.listdir("www/stickers") if not f.startswith(".") and f != "1.txt"])
+          retros = sorted([f"retro/{f}" for f in os.listdir("www/retro") if not f.startswith(".") and f != "1.txt"])
           has_cat = os.path.exists("www/cat.png")
           with open("www/assets.json", "w", encoding="utf-8") as fp:
               json.dump({"stickers": stickers, "retros": retros, "hasCat": has_cat}, fp)
 
           fonts = {
-              "bratz.ttf": "https://github.com",
-              "script.ttf": "https://github.com",
-              "cute.ttf": "https://github.com",
-              "sketch.ttf": "https://github.com"
+              "bratz.ttf": "https://githubusercontent.com",
+              "script.ttf": "https://githubusercontent.com",
+              "cute.ttf": "https://githubusercontent.com",
+              "sketch.ttf": "https://githubusercontent.com"
           }
           for name, url in fonts.items():
               try:
@@ -63,7 +67,7 @@ jobs:
                       for i in range(n):
                           t = i / sr
                           env = math.exp(-3.5 * t / dur)
-                          val = env * (0.6 * math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(4 * math.pi * freq * t))
+                          val = env * (0.6 * math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(4 * math.pi * freq * t)) if freq > 0 else 0
                           w.writeframes(struct.pack('<h', int(max(-1, min(1, val)) * 28000)))
 
           make_melody("www/sounds/musicbox.wav", [(523.25,0.28),(659.25,0.28),(783.99,0.28),(1046.5,0.55),(783.99,0.28),(1046.5,0.7)])
@@ -98,25 +102,20 @@ jobs:
           img = Image.new("RGBA", (size, size), (255, 224, 238, 255))
           d = ImageDraw.Draw(img)
 
-          # Glitter background dots
           for y in range(0, size, 16):
               for x in range(0, size, 16):
                   c = (255, 182, 213, 255) if (x + y) % 32 == 0 else (255, 240, 247, 255)
                   d.ellipse([x, y, x+6, y+6], fill=c)
 
-          # Pink notebook cover
           d.rounded_rectangle([86, 48, 436, 464], radius=36, fill=(247, 131, 172, 255), outline=(180, 45, 95, 255), width=8)
           d.rounded_rectangle([104, 66, 418, 446], radius=26, fill=(255, 168, 202, 255), outline=(255, 255, 255, 220), width=4)
 
-          # Binder rings
           for ry in:
               d.rounded_rectangle([62, ry-10, 118, ry+10], radius=10, fill=(235, 240, 248, 255), outline=(130, 140, 160, 255), width=4)
 
-          # Strap clasp
           d.rounded_rectangle([365, 222, 456, 290], radius=22, fill=(255, 120, 175, 255), outline=(180, 45, 95, 255), width=6)
           d.ellipse([382, 238, 418, 274], fill=(255, 248, 220, 255), outline=(212, 165, 60, 255), width=4)
 
-          # Y2K Sparkle Stars & Rhinestones
           draw_star(d, 250, 195, 68, 28, 5, (255, 245, 157, 255), (218, 155, 30, 255))
           draw_star(d, 185, 310, 38, 12, 4, (255, 255, 255, 255), (231, 109, 140, 255))
           draw_star(d, 310, 325, 44, 18, 5, (186, 230, 253, 255), (90, 150, 210, 255))

@@ -13,18 +13,20 @@ body.font-2 { --font-main: 'Marck Script', cursive; --font-title: 'Marck Script'
 body.font-3 { --font-main: 'Caveat', monospace; --font-title: 'Caveat', monospace; font-size: 118%; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font-main); overflow: hidden; }
-#coverScreen { position: fixed; inset: 0; z-index: 900; background: radial-gradient(circle at 30% 20%, #ffd6e8, #f79ac0 60%, #e06d9c); display: flex; align-items: center; justify-content: center; transition: transform 0.75s cubic-bezier(.4,0,.2,1), opacity 0.6s; transform-origin: left center; }
+#coverScreen { position: fixed; inset: 0; z-index: 900; background: linear-gradient(145deg, #ff9ec7 0%, #f472b6 50%, #db2777 100%); display: flex; align-items: center; justify-content: center; transition: transform 0.75s cubic-bezier(.4,0,.2,1), opacity 0.6s; transform-origin: left center; }
 #coverScreen.opened { transform: perspective(1200px) rotateY(-105deg); opacity: 0; pointer-events: none; }
-#coverScreen.cover-style-1 { background: linear-gradient(135deg, #ffc2dc, #ff85b8, #ffd6e8); }
-#coverScreen.cover-style-2 { background: linear-gradient(135deg, #e0f2fe, #f5d0fe, #fce7f3); }
-.cover-book { width: 86%; max-width: 340px; height: 78%; max-height: 540px; border-radius: 26px; border: 4px solid #fff; box-shadow: 0 18px 40px rgba(130, 20, 65, 0.35), inset 0 0 24px rgba(255,255,255,0.6); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background-image: radial-gradient(rgba(255,255,255,0.7) 1.5px, transparent 1.5px); background-size: 18px 18px; }
+#coverScreen.cover-style-1 { background: repeating-radial-gradient(circle at 20% 20%, #87452D 0, #87452D 4px, transparent 5px, transparent 22px), radial-gradient(circle at 70% 60%, #e76d8c 0, #e76d8c 6px, transparent 7px, transparent 28px), linear-gradient(135deg, #fbcfe8, #f472b6); }
+#coverScreen.cover-style-2 { background: linear-gradient(125deg, #bae6fd 0%, #e9d5ff 35%, #fbcfe8 70%, #fef08a 100%); }
+.cover-book { width: 85%; max-width: 335px; height: 78%; max-height: 530px; border-radius: 28px; border: 4px solid rgba(255,255,255,0.9); box-shadow: 0 20px 45px rgba(100, 15, 55, 0.4), inset 0 0 30px rgba(255,255,255,0.55); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 32px 22px; text-align: center; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(4px); }
 .cover-rings { position: absolute; left: -16px; top: 12%; bottom: 12%; display: flex; flex-direction: column; justify-content: space-between; }
-.cover-ring { width: 30px; height: 14px; border-radius: 10px; background: linear-gradient(180deg, #fff, #cbd5e1, #94a3b8); border: 2px solid #64748b; box-shadow: 2px 3px 5px rgba(0,0,0,0.2); }
-.cover-title { font-family: 'FontBratz', Impact, sans-serif; font-size: 32px; color: #fff; text-shadow: 2px 2px 0 #b8295c, -1px -1px 0 #b8295c, 0 5px 15px rgba(184,41,92,0.5); margin: 12px 0; line-height: 1.15; }
-.cover-clasp { position: absolute; right: -18px; top: 50%; transform: translateY(-50%); background: linear-gradient(135deg, #ff7eb3, #e74c88); border: 3px solid #fff; border-radius: 22px; padding: 12px 16px; color: #fff; font-weight: bold; font-size: 14px; box-shadow: 0 6px 16px rgba(160, 25, 75, 0.4); display: flex; align-items: center; gap: 8px; }
-.cover-clasp-gem { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #fde047, #eab308); border: 2px solid #fff; }
-.pin-box { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.pin-input { width: 130px; padding: 8px; border-radius: 14px; border: 2px solid #fff; text-align: center; font-size: 18px; letter-spacing: 6px; background: rgba(255,255,255,0.85); color: #9d174d; outline: none; }
+.cover-ring { width: 32px; height: 14px; border-radius: 10px; background: linear-gradient(180deg, #fff, #e2e8f0, #94a3b8); border: 2px solid #475569; box-shadow: 2px 3px 6px rgba(0,0,0,0.25); }
+.cover-title { font-family: 'FontBratz', Impact, sans-serif; font-size: 30px; color: #fff; background: rgba(231, 109, 140, 0.85); border: 2.5px solid #fff; border-radius: 18px; padding: 12px 18px; text-shadow: 2px 2px 0 #831843; box-shadow: 0 6px 16px rgba(131, 24, 67, 0.35); margin: 0; line-height: 1.2; }
+.cover-clasp { position: absolute; right: -16px; top: 50%; transform: translateY(-50%); background: linear-gradient(135deg, #f43f5e, #be185d); border: 3px solid #fff; border-radius: 24px; padding: 12px 16px; color: #fff; font-weight: bold; font-size: 14px; box-shadow: 0 8px 18px rgba(131, 24, 67, 0.45); display: flex; align-items: center; gap: 8px; }
+.cover-clasp-gem { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #fef08a, #eab308); border: 2px solid #fff; }
+.pin-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pin-input { width: 130px; padding: 8px; border-radius: 14px; border: 2px solid #fff; text-align: center; font-size: 18px; letter-spacing: 6px; background: rgba(255,255,255,0.9); color: #831843; outline: none; }
+#guideArrow { position: fixed; font-size: 32px; z-index: 820; pointer-events: none; transition: all 0.3s; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5)); animation: bounceArrow 0.8s infinite alternate; }
+@keyframes bounceArrow { from { transform: translateY(0); } to { transform: translateY(-8px); } }
 #appShell { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; background-color: var(--bg); }
 #appShell.lined-page { background-image: linear-gradient(to bottom, transparent 27px, var(--line) 28px); background-size: 100% 28px; }
 .corner-doodle { position: fixed; width: 88px; height: 88px; pointer-events: none; z-index: 2; opacity: 0.55; color: var(--accent); }
